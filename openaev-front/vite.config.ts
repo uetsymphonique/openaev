@@ -69,6 +69,7 @@ export default ({ mode }: { mode: string }) => {
     ],
 
     server: {
+      host: true,
       port: 3001,
       proxy: {
         '/api': backProxy(),

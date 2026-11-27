@@ -419,6 +419,31 @@ const AssetDetail = () => {
             </SectionBlock>
           </DetailSections>
 
+          {asset.asset_metadata && Object.keys(asset.asset_metadata).length > 0 && (
+            <SectionBlock title={t('Metadata')}>
+              <Box sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, 1fr)',
+                gap: 2,
+              }}
+              >
+                {Object.entries(asset.asset_metadata).map(([key, value]) => (
+                  <Box key={key}>
+                    <Typography
+                      variant="body2"
+                      sx={{ color: 'text.secondary', mb: 0.5 }}
+                    >
+                      {key}
+                    </Typography>
+                    <Typography variant="body2">
+                      {String(value ?? '-')}
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+            </SectionBlock>
+          )}
+
           {hasAgents && (
             <SectionBlock title={t('Agents')}>
               <AgentList agents={asset.asset_agents} />
