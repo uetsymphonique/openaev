@@ -70,7 +70,8 @@ services:
       - xpack.ml.enabled=false
       - xpack.security.enabled=false
       # -XX:UseSVE=0 is necessary for Apple Silicon architecture (M1/M2/M3/M4)
-      - "ES_JAVA_OPTS=-Xms2G -Xmx2G -XX:+IgnoreUnrecognizedVMOptions -XX:UseSVE=0"
+      # Heap reduced from 2G to 1G for PurpleLab dev (small dataset, single-node)
+      - "ES_JAVA_OPTS=-Xms1G -Xmx1G -XX:+IgnoreUnrecognizedVMOptions -XX:UseSVE=0"
       - "CLI_JAVA_OPTS=-XX:+IgnoreUnrecognizedVMOptions -XX:UseSVE=0"
     restart: unless-stopped
     ulimits:
@@ -94,10 +95,17 @@ services:
   #  These are NOT required for day-to-day backend/frontend development.
   #  The alternative engines sit behind profiles, so a plain `up -d` does not start them:
   #  name the service, or pass --profile opensearch / --profile es8 / --profile keycloak.
+  #
+  #  Profiles added for PurpleLab resource optimization:
+  #    --profile test     → test-pgsql, test-minio, test-elasticsearch, test-kibana
+  #    --profile debug    → dev-kibana, dev-pgadmin
+  #    --profile xtm      → xtm-composer, rsa-key-generator
+  #    --profile agent    → linux-oaev-agent
   # ===========================================================================
 
   # Test PostgreSQL database (ephemeral - no volume for clean test runs)
   openaev-test-pgsql:
+    profiles: ["test"]
     container_name: openaev-test-pgsql
     image: postgres:17-alpine
     environment:
@@ -114,6 +122,7 @@ services:
       retries: 5
   # Test Silo object storage (S3-compatible)
   openaev-test-minio:
+    profiles: ["test"]
     container_name: openaev-test-minio
     image: pgsty/silo:latest
     ports:
@@ -163,6 +172,7 @@ services:
       retries: 5
   # Test Elasticsearch (ephemeral - no volume for clean test runs)
   openaev-test-elasticsearch:
+    profiles: ["test"]
     container_name: openaev-test-elasticsearch
     image: docker.elastic.co/elasticsearch/elasticsearch:9.5.1
     environment:
@@ -221,6 +231,7 @@ services:
   # pgAdmin - PostgreSQL management UI
   # Default credentials: see PGADMIN_USER/PGADMIN_PASSWORD in .env
   openaev-dev-pgadmin:
+    profiles: ["debug"]
     image: dpage/pgadmin4
     container_name: openaev-dev-pgadmin
     restart: unless-stopped
@@ -248,6 +259,7 @@ services:
       - "8180:8080"
   # Kibana - Elasticsearch UI for development
   openaev-dev-kibana:
+    profiles: ["debug"]
     container_name: openaev-dev-kibana
     image: docker.elastic.co/kibana/kibana:9.5.6
     environment:
@@ -260,6 +272,7 @@ services:
         condition: service_healthy
   # Kibana - Elasticsearch UI for testing
   openaev-test-kibana:
+    profiles: ["test"]
     container_name: openaev-test-kibana
     image: docker.elastic.co/kibana/kibana:9.5.6
     environment:
@@ -272,6 +285,7 @@ services:
         condition: service_healthy
   # RSA key generator & XTM Composer (needed only for injector integration testing)
   rsa-key-generator:
+    profiles: ["xtm"]
     container_name: rsa-key-generator
     image: alpine/openssl:3.5.9
     volumes:
@@ -285,6 +299,7 @@ services:
       retries: 3
     restart: always
   xtm-composer:
+    profiles: ["xtm"]
     container_name: xtm-composer
     image: filigran/xtm-composer:latest
     platform: linux/amd64
@@ -336,6 +351,7 @@ services:
 #      - "1010:9090"
 
   linux-oaev-agent:
+    profiles: ["agent"]
     container_name: linux-oaev-agent
     image: ubuntu:noble
     network_mode: host # allow connecting to non docker local instance

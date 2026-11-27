@@ -41,6 +41,8 @@
             <appender-ref ref="AUDIT_FILE" />
         </logger>
 
+        <logger name="io.openaev.service.chaining" level="DEBUG" />
+
         <root>
             <appender-ref ref="STDOUT" />
         </root>
