@@ -663,8 +663,10 @@ public class ConditionService {
     // DEPEND_ON CONDITIONS
     // Evaluate dependency conditions: verify that the referenced step template has been
     // executed at least once in the current workflow run before allowing this step to proceed.
+    // A DEPEND_ON may be directly linked to the step or nested inside an AND/OR root
+    // (the condition API wraps every DEPEND_ON in an AND root linked via conditions_steps).
     List<Condition> dependOnConditions =
-        conditionTemplate.stream().filter(conditionUtils::isDependOnCondition).toList();
+        conditionTemplate.stream().flatMap(c -> collectDependOnConditions(c).stream()).toList();
 
     if (!dependOnConditions.isEmpty()) {
       if (!evaluateDependOnConditions(dependOnConditions, workflowRun)) {
@@ -751,6 +753,18 @@ public class ConditionService {
       }
     }
     return true;
+  }
+
+  private List<Condition> collectDependOnConditions(Condition condition) {
+    if (conditionUtils.isDependOnCondition(condition)) {
+      return List.of(condition);
+    }
+    if (condition.getConditionChildren() != null) {
+      return condition.getConditionChildren().stream()
+          .flatMap(child -> collectDependOnConditions(child).stream())
+          .toList();
+    }
+    return List.of();
   }
 
   /**
@@ -846,6 +860,13 @@ public class ConditionService {
       }
       return condition.getConditionChildren().stream()
           .anyMatch(child -> isFilterTreeSatisfied(child, contextSupplier));
+    }
+
+    // DEPEND_ON nodes are evaluated in the separate depend-on pass of checkCondition —
+    // when reached inside a filter tree (e.g. AND root wrapping a DEPEND_ON child),
+    // treat them as passthrough so they don't block the filter gate.
+    if (condition.getType() == ConditionType.DEPEND_ON) {
+      return true;
     }
 
     // Leaf node: load context, resolve values, then evaluate.
