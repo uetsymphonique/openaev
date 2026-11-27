@@ -66,15 +66,14 @@ public class InjectHelper {
    */
   private List<Team> getInjectTeams(@NotNull final Inject inject) {
     Exercise exercise = inject.getExercise();
-    if (inject
-        .isAllTeams()) { // In order to process expectations from players, we also need to load
-      // players into teams
-      exercise.getTeams().forEach(team -> Hibernate.initialize(team.getUsers()));
-      return exercise.getTeams();
-    } else {
+    // Atomic testing has no exercise — fall back to inject's own teams
+    if (exercise == null || !inject.isAllTeams()) {
       inject.getTeams().forEach(team -> Hibernate.initialize(team.getUsers()));
       return inject.getTeams();
     }
+    // In order to process expectations from players, we also need to load players into teams
+    exercise.getTeams().forEach(team -> Hibernate.initialize(team.getUsers()));
+    return exercise.getTeams();
   }
 
   // -- INJECTION --

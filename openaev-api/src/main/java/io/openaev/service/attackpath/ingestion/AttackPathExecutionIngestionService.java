@@ -720,7 +720,14 @@ public class AttackPathExecutionIngestionService {
       }
 
     } else { // INJECTOR -> 1 Execution by target
-      String targetSelector = inject.getContent().get("target_selector").asText();
+      com.fasterxml.jackson.databind.JsonNode targetSelectorNode =
+          inject.getContent().get("target_selector");
+      if (targetSelectorNode == null) {
+        if (inject.getAssets().isEmpty()) return null;
+        target = inject.getAssets().getFirst().getId();
+        return AttackPathIds.executionNode(inject.getId(), target, inject.getInjector().getId());
+      }
+      String targetSelector = targetSelectorNode.asText();
 
       if (targetSelector.equals("manual")) { // DISCOVERY
         String[] targets = inject.getContent().get("targets").asText().split(",");

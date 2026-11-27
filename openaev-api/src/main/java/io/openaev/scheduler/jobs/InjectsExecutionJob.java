@@ -5,6 +5,7 @@ import static java.time.Instant.now;
 import static java.util.Optional.ofNullable;
 import static java.util.stream.Collectors.groupingBy;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.google.common.annotations.VisibleForTesting;
 import io.openaev.aop.LogExecutionTime;
 import io.openaev.aop.audit_log.AuditEvent;
@@ -215,29 +216,26 @@ public class InjectsExecutionJob implements Job {
       List<String> errorMessages = new ArrayList<>();
 
       for (InjectDependency injectDependency : injectDependencies) {
+        JsonNode expectationsNode =
+            injectDependency.getCompositeId().getInjectParent().getContent().get("expectations");
         List<String> availableKeys =
             new ArrayList<>(
-                StreamSupport.stream(
-                        Spliterators.spliteratorUnknownSize(
-                            injectDependency
-                                .getCompositeId()
-                                .getInjectParent()
-                                .getContent()
-                                .get("expectations")
-                                .elements(),
-                            0),
-                        false)
-                    .map(
-                        jsonNode -> {
-                          if (jsonNode
-                              .get("expectation_type")
-                              .asText()
-                              .equals(BaseInjectExpectation.EXPECTATION_TYPE.MANUAL.name())) {
-                            return jsonNode.get("expectation_name").asText().toLowerCase();
-                          }
-                          return jsonNode.get("expectation_type").asText().toLowerCase();
-                        })
-                    .toList());
+                expectationsNode == null
+                    ? List.of()
+                    : StreamSupport.stream(
+                            Spliterators.spliteratorUnknownSize(expectationsNode.elements(), 0),
+                            false)
+                        .map(
+                            jsonNode -> {
+                              if (jsonNode
+                                  .get("expectation_type")
+                                  .asText()
+                                  .equals(BaseInjectExpectation.EXPECTATION_TYPE.MANUAL.name())) {
+                                return jsonNode.get("expectation_name").asText().toLowerCase();
+                              }
+                              return jsonNode.get("expectation_type").asText().toLowerCase();
+                            })
+                        .toList());
         availableKeys.add("execution");
 
         if (injectDependency.getInjectDependencyCondition().getConditions().stream()
